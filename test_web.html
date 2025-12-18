@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Probador de API OCR - Etiquetas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f8f9ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+        
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 10px 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .preview {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .preview img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .results {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+        
+        .results h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .result-label {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        
+        .result-value {
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #c33;
+        }
+        
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #3c3;
+        }
+        
+        .api-config {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .api-config input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            margin-top: 10px;
+        }
+        
+        .api-config input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Probador de API OCR</h1>
+            <p>Extrae información de etiquetas automáticamente</p>
+        </div>
+        
+        <div class="content">
+            <!-- Configuración de API -->
+            <div class="api-config">
+                <label for="apiUrl"><strong>🌐 URL de la API:</strong></label>
+                <input type="text" id="apiUrl" value="http://localhost:8000" placeholder="http://localhost:8000">
+                <button class="btn" onclick="testAPI()" style="margin-top: 10px;">Probar Conexión</button>
+            </div>
+            
+            <div id="status"></div>
+            
+            <!-- Área de carga -->
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📤</div>
+                <h3>Arrastra una imagen aquí</h3>
+                <p>o haz click para seleccionar</p>
+                <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+            </div>
+            
+            <!-- Vista previa -->
+            <div id="preview" class="preview hidden"></div>
+            
+            <!-- Botones de acción -->
+            <div style="text-align: center;">
+                <button class="btn" id="scanBtn" onclick="scanLabel()" disabled>
+                    🔍 Escanear Etiqueta
+                </button>
+                <button class="btn" id="clearBtn" onclick="clearAll()">
+                    🗑️ Limpiar
+                </button>
+            </div>
+            
+            <!-- Loading -->
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>Procesando imagen...</p>
+            </div>
+            
+            <!-- Resultados -->
+            <div id="results" class="results hidden">
+                <h2>✅ Resultados Extraídos</h2>
+                <div class="result-item">
+                    <span class="result-label">📦 O/C:</span>
+                    <span class="result-value" id="oc">-</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">📝 P.O:</span>
+                    <span class="result-value" id="po">-</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">👕 ESTILO:</span>
+                    <span class="result-value" id="estilo">-</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">🎨 COLOR:</span>
+                    <span class="result-value" id="color">-</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">📏 TALLA:</span>
+                    <span class="result-value" id="talla">-</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">🏷️ TIPO:</span>
+                    <span class="result-value" id="tipo">-</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">📦 Núm. Caja:</span>
+                    <span class="result-value" id="num_caja">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        
+        // Drag and drop
+        const uploadArea = document.getElementById('uploadArea');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.add('dragover');
+            });
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.remove('dragover');
+            });
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                showStatus('Por favor selecciona una imagen válida', 'error');
+                return;
+            }
+            
+            selectedFile = file;
+            
+            // Mostrar preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const preview = document.getElementById('preview');
+                preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                preview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+            
+            // Habilitar botón
+            document.getElementById('scanBtn').disabled = false;
+            
+            showStatus('Imagen cargada. Haz click en "Escanear Etiqueta"', 'success');
+        }
+        
+        async function testAPI() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            
+            try {
+                const response = await fetch(`${apiUrl}/health`);
+                if (response.ok) {
+                    showStatus('✅ Conexión exitosa con la API', 'success');
+                } else {
+                    showStatus('⚠️ La API respondió pero con un error', 'error');
+                }
+            } catch (error) {
+                showStatus('❌ No se pudo conectar a la API. ¿Está corriendo?', 'error');
+            }
+        }
+        
+        async function scanLabel() {
+            if (!selectedFile) {
+                showStatus('Por favor selecciona una imagen primero', 'error');
+                return;
+            }
+            
+            const apiUrl = document.getElementById('apiUrl').value;
+            
+            // Mostrar loading
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('scanBtn').disabled = true;
+            
+            // Crear FormData
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            try {
+                const response = await fetch(`${apiUrl}/api/extract-label`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayResults(result.data);
+                    showStatus('✅ Etiqueta procesada exitosamente', 'success');
+                } else {
+                    showStatus('❌ Error al procesar la etiqueta', 'error');
+                }
+                
+            } catch (error) {
+                showStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('scanBtn').disabled = false;
+            }
+        }
+        
+        function displayResults(data) {
+            document.getElementById('oc').textContent = data.oc || 'N/A';
+            document.getElementById('po').textContent = data.po || 'N/A';
+            document.getElementById('estilo').textContent = data.estilo || 'N/A';
+            document.getElementById('color').textContent = data.color || 'N/A';
+            document.getElementById('talla').textContent = data.talla || 'N/A';
+            document.getElementById('tipo').textContent = data.tipo || 'N/A';
+            document.getElementById('num_caja').textContent = data.num_caja || 'N/A';
+            
+            document.getElementById('results').classList.remove('hidden');
+        }
+        
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.className = type;
+            status.textContent = message;
+            status.classList.remove('hidden');
+            
+            setTimeout(() => {
+                status.classList.add('hidden');
+            }, 5000);
+        }
+        
+        function clearAll() {
+            selectedFile = null;
+            document.getElementById('preview').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('fileInput').value = '';
+            document.getElementById('scanBtn').disabled = true;
+            showStatus('Todo limpiado', 'success');
+        }
+        
+        // Auto-test API on load
+        window.onload = () => {
+            testAPI();
+        };
+    </script>
+</body>
+</html>
